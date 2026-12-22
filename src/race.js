@@ -1,0 +1,71 @@
+// Race the 28: the tram leaves its stop when you do, keeps to its rails and its stops, and the first one at the finish wins. Best times stay on this device.
+import * as THREE from 'three'; import { wire } from './render/env.js'; import { clamp } from './util.js';
+/** Places on the way: [name, x, z]; the first is the start, the last the finish. */
+export const COURSES = {
+  sprint: { name: 'The sprint', way: [['Portas do Sol', 510, -555], ['Sé', 272, -258], ['Baixa', -96, -218], ['Rua Vítor Cordon', -318, -51], ['Praça Luís de Camões', -558, -346]] },
+  full: { name: 'The whole hill', way: [['Largo da Graça', 576, -1218], ['São Vicente', 689, -789], ['Portas do Sol', 510, -555], ['Sé', 272, -258], ['Baixa', -96, -218], ['Praça Luís de Camões', -558, -346], ['Calçada do Combro', -835, -370], ['São Bento', -1351, -366], ['Estrela', -1950, -640]] },
+};
+export const clock = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; };
+const el = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }, store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+/** A banner across the street. */
+function gantry(big, small) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 144; const g = c.getContext('2d'); g.fillStyle = '#f2b632'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 8; i++) for (const x of [0, 928]) { g.fillStyle = (i + (i >> 1)) % 2 ? '#16233d' : '#f4efe3'; g.fillRect(x + (i % 2) * 48, (i >> 1) * 36, 48, 36); } for (let r = 0; r < 4; r++) for (const x of [0, 928]) for (let k = 0; k < 2; k++) { g.fillStyle = (r + k) % 2 ? '#16233d' : '#f4efe3'; g.fillRect(x + k * 48, r * 36, 48, 36); }
+  g.fillStyle = '#16233d'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '700 92px "Avenir Next", "Gill Sans", sans-serif'; g.fillText(big, small ? 400 : 512, 78); if (small) { g.font = '600 46px "Avenir Next", "Gill Sans", sans-serif'; g.fillText(small, 724, 80, 380); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const G = new THREE.Group(), cloth = wire(new THREE.MeshStandardMaterial({ map: t, roughness: .8, side: THREE.DoubleSide }), null, 'banner'), steel = wire(new THREE.MeshStandardMaterial({ color: '#2b3340', roughness: .5, metalness: .4 }), null, 'gantry'), B = (w, h, d, x, y, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, 0); o.castShadow = true; o.receiveShadow = true; G.add(o); return o; };
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.12), cloth), back = front.clone(); back.rotation.y = Math.PI; front.position.set(0, 6.55, .06); back.position.set(0, 6.55, -.06); G.add(front, back); const poles = [B(.13, 7.2, .13, 0, 3.4, steel), B(.13, 7.2, .13, 0, 3.4, steel)]; G.userData.wide = (a, b) => { const w = a + b; front.scale.x = back.scale.x = Math.min(w - .2, 9.4); front.position.x = back.position.x = (b - a) / 2; poles[0].position.x = -a; poles[1].position.x = b; bar.scale.x = w; bar.position.x = (b - a) / 2; }; const bar = B(1, .08, .08, 0, 7.12, steel); return G;
+}
+export class Race {
+  /** o: { world, scene, life, bike, hud, sound, S, jump(x, z, yaw) } */
+  constructor(o) {
+    Object.assign(this, o); this.state = 'off'; this.best = store('race28') ?? {}; this.beat = null; this.t = 0; this.busy = false; const lines = this.life.trams.map((t) => t.l), all = [...new Set(this.life.trams.filter((t) => t.ref === '28E').map((t) => t.l))];
+    for (const c of Object.values(COURSES)) { c.l = all.find((l) => this.near(l, c.way[0]) < this.near(l, c.way.at(-1))) ?? lines[0]; c.s = c.way.map((w) => this.near(c.l, w)); c.s[0] = this.open_(c.l, c.s[0]); c.len = c.s.at(-1) - c.s[0]; c.stops = []; let last = c.s[0]; for (let s = last + 290; s < c.s.at(-1) - 60; s = last + 290) { last = this.life.rails.stop(c.l, s, last); if (last < c.s.at(-1) - 40) c.stops.push(last); } }
+    // display
+    const hud = document.querySelector('#hud'), R = (this.box = el('div')); R.id = 'race'; R.hidden = true; this.eT = el('b', '', '0:00.0'); this.eG = el('span', '', ''); const bar = el('div', 'bar'); this.eTram = el('i', 'tram', '28'); this.eMe = el('i', 'me'); bar.append(this.eTram, this.eMe); this.eQuit = el('button', '', 'End race'); this.eQuit.onclick = () => this.quit(true); R.append(this.eT, this.eG, bar, this.eQuit); hud.append(R);
+    this.big = el('div'); this.big.id = 'count'; hud.append(this.big); this.card = el('div'); this.card.id = 'racecard'; this.card.hidden = true; document.body.append(this.card);
+  }
+  near(l, [, x, z]) { let b = 0, d = 1e9; for (let s = 0; s < l.len; s += 3) { const [X, Z] = l.at(s), q = Math.hypot(X - x, Z - z); if (q < d) { d = q; b = s; } } return b; }
+  /** The nearest place on a line where a tram can stand without blocking a single track. */
+  open_(l, s) { const T = this.life.rails, ok = (q) => { for (let k = Math.round((q - l.half) / l.h), e = Math.round((q + l.half) / l.h) + 2; k <= e; k++) if (T.runOf[T.cell(l, k)] >= 0) return false; return true; }; for (let d = 0; d < 150; d += 2) for (const q of [s + d, s - d]) if (q > l.half + 2 && ok(q)) return q; return s; }
+  get paused() { return !this.card.hidden; }
+  get locked() { return this.state === 'set'; }
+  get running() { return this.state === 'set' || this.state === 'run'; }
+  show(title, text, build) { this.card.innerHTML = ''; const c = el('div', 'card'); c.setAttribute('role', 'dialog'); c.setAttribute('aria-label', title); c.append(el('h2', '', title)); for (const t of [text].flat()) if (t) c.append(el('p', '', t)); build(c); this.card.append(c); this.card.hidden = false; c.querySelector('button')?.focus({ preventScroll: true }); }
+  hide() { this.card.hidden = true; document.activeElement?.blur?.(); }
+  /** The choice of course; J again closes it. */
+  toggle() { if (this.running) return this.quit(true); if (this.paused) return this.hide(); this.open(); }
+  open() {
+    this.show('Race the 28', 'The tram leaves when you do. It stops for passengers, you don\'t. Any way to the finish counts, stairs too.', (c) => {
+      for (const [id, k] of Object.entries(COURSES)) { const b = el('button', 'pick'), best = this.best[id]; b.append(el('b', '', k.name), el('span', '', `${k.way[0][0]} to ${k.way.at(-1)[0]}, ${(k.len / 1000).toFixed(1)} km`), el('i', '', best ? `Your best ${clock(best.t)}${best.won ? ', faster than the 28' : ''}` : 'Not raced yet')); b.onclick = () => this.begin(id); c.append(b); }
+      const x = el('button', 'plain', 'Not now'); x.onclick = () => this.hide(); c.append(x); });
+  }
+  begin(id, beat = null) {
+    this.quit(); this.hide(); const c = (this.c = COURSES[id]); this.id = id; this.beat = beat; this.S.auto = false; this.S.goal = null; const L = this.life, l = c.l, s0 = c.s[0]; this.tram = L.raceStart(l, s0, c.s.at(-1), { stops: c.stops, v: 7.2 }); if (!this.tram) { this.hud.toast('The 28 is stuck', 'Try again in a moment', 3); return; }
+    const spot = this.spot(l, s0); this.jump(...spot); const pts = []; for (let s = s0; s < c.s.at(-1); s += 7) pts.push(l.at(s)); pts.push(l.at(c.s.at(-1))); const f = l.at(c.s.at(-1)); this.fin = f; this.line = pts; this.S.route = pts; this.S.goal = { name: c.way.at(-1)[0], x: f[0], z: f[1], race: true };
+    this.gates ??= [gantry('LARGADA', 'start'), gantry('META', 'finish')]; this.gate(this.gates[0], l, s0 + l.half + 17); this.gate(this.gates[1], l, c.s.at(-1)); this.state = 'set'; this.t = -3.6; this.p = s0; this.next = 1; this.split = []; this.tramAt = null; this.help = false; this.n = 9; this.box.hidden = false; document.querySelector('#hud').classList.add('racing'); this.hud.quiet(); this.shown = ''; this.draw(true);
+  }
+  /** Beside the tram if the street is wide enough, else in front of it. */
+  spot(l, s) { const w = this.world, at = (u, off) => { const [x, z] = l.at(u), [a, b] = l.at(u + 1.5), [c, d] = l.at(u - 1.5), k = Math.hypot(a - c, b - d) || 1, fx = (a - c) / k, fz = (b - d) / k; return [x - fz * off, z + fx * off, Math.atan2(fx, -fz)]; }, ok = ([x, z]) => [0, 1, 2, 3, 7, 11, 12, 14].includes(w.surface(x, z)); for (const off of [2.5, -2.5, 3, -3]) if ([0, 3, 6, 9, 12].every((u) => ok(at(s + u, off)) && ok(at(s + u, off + Math.sign(off) * .5)))) return at(s + 2, off); return at(s + l.half + 4, 0); }
+  gate(g, l, s) { const [x, z] = l.at(s), [a, b] = l.at(s + 2), [c, d] = l.at(s - 2), yaw = Math.atan2(a - c, -(b - d)), w = this.world, side = (k) => { for (let q = 2.2; q < 7; q += .3) { const X = x + Math.cos(yaw) * k * q, Z = z + Math.sin(yaw) * k * q, f = w.surface(X, Z); if (f >= 254) return Math.max(2, q - .5); if (q > 3 && (f === 0 || f === 12 || f === 11 || f === 13)) return q + .5; } return 6; }; g.userData.wide(side(-1), side(1)); g.position.set(x, w.height(x, z), z); g.rotation.y = -yaw; g.updateMatrixWorld(true); this.scene.add(g); }
+  /** Before the bike moves. ready: the streets around the rider are there. */
+  step(dt, ready) {
+    if (!this.running) return; const c = this.c, l = c.l, b = this.bike, end = c.s.at(-1);
+    if (this.state === 'set') { if (!ready) return; this.t += dt; const n = Math.ceil(-this.t); if (n !== this.n && n <= 3 && n > 0) { this.n = n; this.flash(String(n)); this.sound.shot?.('click', 4, { rate: .8 }); } if (this.t >= 0) { this.t = 0; this.state = 'run'; this.life.raceGo(this.tram); this.flash('Go', 'go'); this.sound.on && this.sound.event('tram', this.tram.x ?? b.x, this.tram.z ?? b.z); } this.draw(); return; }
+    this.t += dt; if (this.S.auto) this.help = true;
+    // where along the way is the rider? Looked for further ahead too, so a short cut counts at once
+    let best = 1e9, p = this.p; for (let s = Math.max(c.s[0], this.p - 40); s < Math.min(end, this.p + 900); s += 4) { const [x, z] = l.at(s), d = Math.hypot(x - b.x, z - b.z) + Math.abs(s - this.p) * .02; if (d < best) { best = d; p = s; } } if (best < 40) this.p = Math.max(this.p - 30, p);
+    const q = this.tram.s; while (this.next < c.s.length - 1 && this.p >= c.s[this.next]) { const i = this.next++; this.split[i] = this.t; const o = this.best[this.id]?.split?.[i], d = o ? this.t - o : null; this.hud.toast(c.way[i][0], `${clock(this.t)}, ${this.gap()}`, 2.6, d === null ? '' : `${Math.abs(d).toFixed(1)} s ${d <= 0 ? 'faster' : 'slower'} than your best`); }
+    if (this.tramAt === null && q >= end - l.half) { this.tramAt = this.t; this.hud.toast('The 28 is there', 'Finish anyway: your time counts', 3); this.life.raceEnd(false); }
+    if (Math.hypot(b.x - this.fin[0], b.z - this.fin[1]) < 9 || (this.p >= end - 5 && Math.hypot(b.x - this.fin[0], b.z - this.fin[1]) < 16)) return this.finish(); this.draw();
+  }
+  gap() { const d = Math.round(this.p - this.tram.s - this.c.l.half); return this.tramAt !== null ? 'the 28 is already there' : Math.abs(d) < 6 ? 'side by side with the 28' : d > 0 ? `28 is ${d} m behind` : `28 is ${-d} m ahead`; }
+  flash(t, cls = '') { const e = this.big; e.textContent = t; e.className = ''; void e.offsetWidth; e.className = 'on ' + cls; }
+  draw(force) { const s = clock(Math.max(0, this.t)), k = Math.floor(performance.now() / 66); this.S.rival = this.tram; if (!force && k === this.k) return; this.k = k; const c = this.c, L = c.len, u = clamp((this.p - c.s[0]) / L, 0, 1), v = clamp((this.tram.s - c.s[0]) / L, 0, 1); this.eT.textContent = s; const g = this.state === 'set' ? c.way.at(-1)[0] : this.gap(); if (g !== this.shown) this.eG.textContent = this.shown = g; this.eMe.style.left = `${(u * 100).toFixed(1)}%`; this.eTram.style.left = `${((this.tramAt !== null ? 1 : v) * 100).toFixed(1)}%`; }
+  finish() {
+    const t = this.t, won = this.tramAt === null, id = this.id, c = this.c, old = this.best[id], rec = !this.help && (!old || t < old.t), behind = Math.round(c.s.at(-1) - this.tram.s), beat = this.beat; if (rec) { this.best[id] = { t, won: won || old?.won, split: this.split }; store('race28', this.best); } this.last = { id, t, won }; this.sound.on && this.sound.chime(); this.clear(won);
+    const lines = [won ? (behind > 30 ? `The 28 is still ${behind} m away.` : 'The 28 is right behind you.') : `The 28 was here ${(t - this.tramAt).toFixed(1)} s before you.`]; if (this.help) lines.push('You had help on the way, so this time is not kept.'); else if (rec && old) lines.push(`Your best so far, ${(old.t - t).toFixed(1)} s faster than before.`); else if (old) lines.push(`Your best is ${clock(old.t)}.`); if (beat) lines.push(t < beat ? `You beat the ${clock(beat)} you were sent.` : `The time to beat was ${clock(beat)}.`);
+    this.show(won ? 'You beat the 28' : 'The 28 was faster', lines, (k) => { k.children[0].after(el('strong', 'time', clock(t))); const again = el('button', 'main', 'Race again'), share = el('button', 'plain', 'Challenge a friend'), on = el('button', 'plain', 'Ride on'); again.onclick = () => this.begin(id, beat); on.onclick = () => this.hide(); share.onclick = () => this.share(share); k.append(again, ...(this.help ? [] : [share]), on); });
+  }
+  async share(b) { const { id, t, won } = this.last, url = `${new URL('./', location.href).href}?race=${id}&beat=${t.toFixed(1)}`, text = `${won ? 'I beat Lisbon\'s tram 28' : 'I raced Lisbon\'s tram 28'}: ${clock(t)} from ${COURSES[id].way[0][0]} to ${COURSES[id].way.at(-1)[0]}. Can you do better?`; try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); b.textContent = 'Copied, paste it anywhere'; } } catch (e) { if (e?.name !== 'AbortError') b.textContent = url; } }
+  clear(keep) { this.state = 'off'; this.box.hidden = true; document.querySelector('#hud').classList.remove('racing'); this.S.route = this.S.rival = null; if (this.S.goal?.race) this.S.goal = null; this.life.raceEnd(true); if (!keep) this.away = 0; setTimeout(() => { if (this.state === 'off') for (const g of this.gates ?? []) this.scene.remove(g); }, 9000); }
+  quit(say) { if (!this.running) return; this.clear(); this.big.className = ''; for (const g of this.gates ?? []) this.scene.remove(g); if (say) this.hud.toast('Race ended', '', 1.6); }
+}
