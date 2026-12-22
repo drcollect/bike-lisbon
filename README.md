@@ -102,7 +102,7 @@ Page options: `x`, `z`, `yaw` (degrees, 0 = north), `hour`, `auto`, `cam` (0 to 
 - Ground heights come from Portugal's laser survey (DGT, MDT-2m, 2024, CC BY 4.0): 20 sheets in `data/dem/dgt2m/`, downloaded by hand with a free account at https://cdd.dgterritorio.gov.pt/dgt-fe. `pipeline/survey.py` fits them to a 5 m grid and keeps streets rideable. Streets are about 3 cm off the survey in the middle and under 40 cm for 95 % of them; more beside high walls and tunnel mouths.
 - Banks steeper than about 75 % are drawn as stone walls, and nothing stands on them. They lean, because the grid is 5 m wide.
 - Bridges and underpasses are drawn at ground level.
-- Façades follow Lisbon's building types, not photographs. Shop names are invented.
+- Façades follow Lisbon's building types, not photographs. Nearly all shop names are invented; Pastéis de Belém and A Brasileira appear under their real names.
 
 ## Licences
 
