@@ -18,10 +18,10 @@ Four prompts for Claude Code that lead to [Bike Lisbon](https://bike-lisbon.verc
 - Claude asks before it downloads anything. Read the source and the licence, then say yes or no.
 - For another city, change the place names, the rectangle, the origin and the height source. The rest stays the same.
 
-- **15,900** buildings in the centre, 3,389 in Belém
+- **15,900** buildings in the centre, 3,388 in Belém
 - **6,184** pieces of street to ride on
-- **16** building jobs given to helper agents
-- **6** versions put online that day
+- **19** building jobs given to helper agents
+- **7** versions put online that day
 
 ## Prompt 1: a city you can ride
 
