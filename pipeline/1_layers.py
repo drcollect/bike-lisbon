@@ -389,7 +389,7 @@ L_wave = sq("Praça Dom Pedro IV", "Praça dos Restauradores", "Praça Luís de 
 L_plaza = sq(*cfg.get("plaza", ("Praça do Comércio", "Cais das Colunas", "Praça do Município"))).union(piers).intersection(ped.union(piers))
 beds = U([p for q, p in areas(lambda t: t.get("landuse") in ("grass", "flowerbed", "village_green", "meadow") or t.get("natural") == "shrubbery")])
 green = U([p for q, p in areas(lambda t: t.get("leisure") in ("park", "garden", "common", "dog_park") or t.get("natural") in ("wood", "scrub", "grassland") or t.get("landuse") in ("forest", "orchard", "allotments", "recreation_ground"))])
-L_water = U([p for q, p in areas(lambda t: (t.get("natural") == "water" or t.get("leisure") == "swimming_pool" or t.get("amenity") == "fountain") and t.get("natural") != "bay") if q["id"] not in DOCKS and p.area < 20000])
+L_water = U([p for q, p in areas(lambda t: (t.get("natural") == "water" or t.get("leisure") == "swimming_pool" or t.get("amenity") == "fountain") and t.get("natural") != "bay") if q["id"] not in DOCKS and q["id"] not in cfg.get("dry", []) and p.area < 20000])
 L_sand = U([p for q, p in areas(lambda t: t.get("leisure") in ("playground", "pitch") or t.get("landuse") in ("construction", "brownfield") or t.get("natural") in ("sand", "bare_rock"))])
 rails = [LineString(q["xy"]) for q in ways if q["tags"].get("railway") == "rail" and not under(q["tags"])]
 L_rail = U([p for q, p in areas(lambda t: t.get("landuse") == "railway")] + [l.buffer(2.3) for l in rails])

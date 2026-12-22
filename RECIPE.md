@@ -230,6 +230,7 @@ The prompts above are the tidy version. In reality it was one long first message
 - **15:56** Version 6 online · Belém, rails, traffic jams
 - **15:59** “check the Belém landmarks against real photos and fix them” · 20 of the 21 buildings reworked, after a day of trusting outlines and memory
 - **16:06** “Can you also publish it on GitHub?” · This recipe, the code and a playable copy
+- **18:26** “check the centre’s sights against real photos and fix them” · Five helpers, one evening: almost every sight in the centre reworked, a stone surface for the monuments, and 13 houses removed that the map data had put on the castle walls
 
 ## Mistakes that cost the most time
 
@@ -240,7 +241,7 @@ The prompts above are the tidy version. In reality it was one long first message
 | A brown river on the live page | A new ground layer covered the water. All tests passed, because none looked at the river | Keep a sheet of fixed views and look at it before each publish |
 | Tram rails under the pavement | Rails and pavement came from different lines in the map | Count the points that lie under something else: 13,595 before, 52 after |
 | “The sheets are missing” | They were in the Downloads folder all along | Check the folder again before saying so |
-| A red tower that is white, a white lighthouse that is brick red | The landmarks of the second place were modelled from map outlines and general knowledge | Look at real photos before modelling, and put your own picture beside them afterwards |
+| A red tower that is white, a white lighthouse that is brick red | Many landmarks were modelled from map outlines and general knowledge, first in the centre, then again in Belém | Look at real photos before modelling, and put your own picture beside them afterwards |
 | The first start took 11 seconds in Safari | Shaders were built one after the other | Build all shaders at the same time, before the first picture: 3.6 seconds |
 
 ## Data and licences

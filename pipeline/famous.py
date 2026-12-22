@@ -88,7 +88,11 @@ def apply(G):
     bars[:] = out; cut["bar"] = was-len(out)
     can = G["can"]; was = len(can); can[:] = [c for c in can if not bare.intersects(poly_of(c["poly"]).representative_point())]; cut["canopy"] = was-len(can)
     a = len(props["laundry"]); props["laundry"][:] = [p for p in props["laundry"] if not walls[p[0]].get("fam")]; cut["laundry"] = a-len(props["laundry"])
-    a = len(shops); shops[:] = [s for s in shops if not walls[s["w"]].get("fam")]; cut["shop"] = a-len(shops)
+    blank = unary_union([LineString(q) for q in D["blank"]])
+    for w in walls:
+        if LineString([w["p"][:2], w["p"][2:]]).centroid.distance(blank) < .9: w["shop"] = 0; w["bare"] = 1  # no shop, no outside stairs
+    def hid(s): p = walls[s["w"]]["p"]; return walls[s["w"]].get("fam") or LineString([p[:2], p[2:]]).interpolate(s["u"]).distance(blank) < 1.2
+    a = len(shops); shops[:] = [s for s in shops if not hid(s)]; cut["shop"] = a-len(shops)
     tr = [t for t in trees if len(fz.query(Point(t[0], t[1]).buffer(.4), predicate="intersects"))]
     log("famous buildings", len(D["gen"]), "houses changed", len(changed), "walls left to the models", sum(1 for w in walls if w.get("fam")), "new gable walls", n_, "removed", dict(cut), "trees on their steps", [[round(t[0]), round(t[1])] for t in tr])
     G["famous_ids"] = D["ids"]
