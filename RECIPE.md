@@ -21,7 +21,7 @@ Four prompts for Claude Code that lead to [Bike Lisbon](https://bike-lisbon.verc
 - **15,900** buildings in the centre, 3,388 in Belém
 - **6,184** pieces of street to ride on
 - **19** building jobs given to helper agents
-- **7** versions put online that day
+- **9** versions put online that day
 
 ## Prompt 1: a city you can ride
 
@@ -128,7 +128,7 @@ BEFORE YOU PUBLISH
 
 ## Prompt 3: real hills, stories and a race
 
-What makes people stay: the city they know, small surprises, sound, and something to win.
+What makes people stay: the city they know, small surprises, sound, something to collect and something to win.
 
 ```text
 The page is online and friends have tried it. Their comments, word for word:
@@ -155,6 +155,11 @@ Traffic lights at their real places from OpenStreetMap, and everybody obeys them
 6. RACE THE 28
 A race against the real tram 28, on its real line and with its stops. A short course and a long one. The opponent is a normal tram of the game, not a trick. It rings when I block it. My best time stays in the browser, and I can send a friend a challenge link. Let a robot ride both courses at two speeds and check that the tram never gets stuck and that I can win.
 
+7. SIGHTS BOOK AND POSTCARDS
+The well-known buildings become sights to find. Riding up to one, or taking a photo of it, marks it in a book: a tile picture in azulejo blue that turns to colour, with one line about the place. Take the tile pictures from the game itself. The book sorts what is left by the distance I really have to ride, not by the straight line, and shows the way. The sights are on both maps, and "ride for me" goes to them.
+A photo button stops the ride. I can look around, zoom and hide the bike. The picture becomes a postcard with the name of the sight, the time, the address of the page and the map credit. I can save it, copy it, or send it from a phone. Book and photos stay on the player's device.
+Write a test that clicks through both on a computer, a phone upright and a phone lying down.
+
 After each step: robot rides, wall check, click test, loading time, frames per second. Then publish, test the live page, and send me pictures and a message with all the news.
 ```
 
@@ -168,6 +173,7 @@ After each step: robot rides, wall check, click test, loading time, frames per s
 
 - every bug from your friends is fixed or explained,
 - a robot can finish every story and both races,
+- a photo of a sight turns its tile to colour, and the postcard can be saved,
 - no car crosses a red light in the test.
 
 ## Prompt 4: a second place, then the hard test
@@ -194,7 +200,7 @@ LOOK FOR FAULTS
 - If a fix does not improve the number, take it out again and look for the real cause.
 
 FINAL ROUND, FOR BOTH PLACES
-200 robot rides, walls, ground, rolling back, all stories, both races, traffic lights, click test, phone upright and lying, loading at four speeds, 60 frames per second, Chrome, Safari, Firefox. Run independent tests at the same time.
+200 robot rides, walls, ground, rolling back, all stories, both races, sights book and postcards, traffic lights, click test, phone upright and lying, loading at four speeds, 60 frames per second, Chrome, Safari, Firefox. Run independent tests at the same time.
 Then publish, load the live page several times with an empty cache, check that no map tile is missing, and give me pictures and a message with all the news and the link. Tell me plainly what you could not test.
 ```
 
@@ -231,6 +237,7 @@ The prompts above are the tidy version. In reality it was one long first message
 - **15:59** “check the Belém landmarks against real photos and fix them” · 20 of the 21 buildings reworked, after a day of trusting outlines and memory
 - **16:06** “Can you also publish it on GitHub?” · This recipe, the code and a playable copy
 - **18:26** “check the centre’s sights against real photos and fix them” · Five helpers, one evening: almost every sight in the centre reworked, a stone surface for the monuments, and 13 houses removed that the map data had put on the castle walls
+- **00:03** “Build both” · Yes to two suggestions from Claude, after midnight: the book of 66 sights and the postcards, online at 00:36
 
 ## Mistakes that cost the most time
 
@@ -243,6 +250,8 @@ The prompts above are the tidy version. In reality it was one long first message
 | “The sheets are missing” | They were in the Downloads folder all along | Check the folder again before saying so |
 | A red tower that is white, a white lighthouse that is brick red | Many landmarks were modelled from map outlines and general knowledge, first in the centre, then again in Belém | Look at real photos before modelling, and put your own picture beside them afterwards |
 | The first start took 11 seconds in Safari | Shaders were built one after the other | Build all shaders at the same time, before the first picture: 3.6 seconds |
+| The picture froze right after loading, once in dozens of tries | The clock could start slightly below zero, and flying birds then asked for a drawing that does not exist | Do not wait for a rare error to come back. Force the suspected cause, watch it fail, then fix it |
+| A sight “150 m away” was a ride of 3 km | A railway lies between, and the distance was a straight line | Show distances by road, and sort by them |
 
 ## Data and licences
 
