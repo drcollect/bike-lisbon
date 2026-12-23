@@ -15,6 +15,7 @@ Ride a share bike through Lisbon in the browser: real streets, real hills, trams
 - **Centre** (3.5 × 3.25 km): Santos and Cais do Sodré to Alfama, and up to Marquês de Pombal and Graça.
 - **Belém** (2.75 × 2 km): the monastery, the tower, the river path past the MAAT, and up to Restelo and Ajuda.
 - Race the real tram 28 on its line, find 22 street stories, start at any of the 44 bike share docks.
+- Collect 66 sights in a picture book that shows the way to the next one, and turn your own photos into Lisbon postcards.
 - The start page and the map switch between the two places.
 
 ## Build your own
@@ -40,6 +41,8 @@ Then open http://localhost:5199. `npm run build` writes a static site to `dist/`
 | Shift, Space | sprint, wheelie |
 | C, B, T | camera, bell, time of day |
 | N, G, M | next GIRA dock, ride for me, map |
+| L | sights book: what you have found, what is left, and the way there |
+| P | take a photo and turn it into a Lisbon postcard |
 | J | race the 28 |
 | Q | weather: fine, rain, mist |
 | X, V | sound on or off, picture shakes with the road or stays steady (both remembered) |
@@ -63,6 +66,7 @@ Drag with the mouse to look around. A gamepad and touch buttons work too.
 - `src/sim/`: world, street graph, bike physics at 120 steps a second, and the pilot that steers for you. Runs without a browser.
 - `src/render/`: materials, sky, tiles, street furniture, people, traffic, far shore.
 - `src/place.js`: the two places: start, names, boats, sounds, sights. `src/models/belem/`: Belém's landmarks and the boats in its docks.
+- `src/sights.js`: the sights to find and their book. `src/photo.js`: the camera and the postcard. Both keep everything on the player's device. `tools/sights.mjs` clicks through them.
 - `src/race.js`: Race the 28. The opponent is a real tram of the game: it keeps to its rails and its stops. Best times stay in the browser. `src/sim/lights.js`: traffic lights and who stops at them. `src/render/weather.js`: rain and mist.
 - `src/render/post.js`: contact shade, glow and film contrast. `facade.js`: window frames, sills, steps, pipes and shop fronts as real geometry near the rider. `crowd.js`: the people.
 - `src/models/`: bike, trams, cars and landmarks, built in code.
